@@ -3,7 +3,9 @@
 Simple async script to list messages from an Azure AI Project Agent Thread using the `azure-ai-projects` and `azure-ai-agents` SDKs.
 
 ## Contents
-- `export.py` – streams all messages for a given thread id (or creates a new thread if not found)
+- `export.py` – async SDK-based message listing for single thread
+- `export-rest.py` – **interactive REST-based bulk thread export** with selection menu
+- `get-token.py` – helper to manually generate auth tokens
 - `requirements.txt` – pinned dependencies
 
 ## Prerequisites
@@ -37,22 +39,42 @@ Edit these constants in `export.py`:
 If the thread id does not exist, the script will attempt to create a new thread and print its id.
 
 ## Usage
-Run the export and capture output:
+The script provides an interactive thread selection menu:
+
 ```bash
 source .venv/bin/activate
-python export.py > thread-log.json
+python export-rest.py
 ```
-Contents of `thread-log.json` will be the textual representation of each message object printed line by line.
 
-To simply view messages in the terminal:
+You'll see a list of all threads with their IDs and names. Choose:
+- `all` - Export all threads
+- `1,3,5` - Export specific threads by number (comma-separated)
+- `q` - Quit without exporting
+
+### Non-interactive (programmatic use)
+For automation, pipe your selection:
+```bash
+echo "all" | python export-rest.py
+echo "1,5,10" | python export-rest.py
+```
+
+Output files:
+- `threads_export.jsonl` - Full thread and message objects (one per line)
+- `threads_export.csv` - Flattened messages in tabular format
+
+### Legacy: Direct output capture
+To view raw messages in terminal:
 ```bash
 python export.py
 ```
 
 ## Notes
-- Output is raw `repr` of message objects; adapt parsing as needed.
-- Handle additional filtering by modifying the loop over `msgs`.
-- For troubleshooting 404 errors, verify the `project_name` portion of your endpoint and that Agents feature is enabled.
+- **Authentication**: Uses `DefaultAzureCredential` (requires `az login` or service principal env vars)
+- **Token scope**: `https://ai.azure.com/.default` for Azure AI Foundry Agents
+- Output is raw `repr` of message objects in `export.py`; structured JSON/CSV in `export-rest.py`
+- Failed threads (e.g., 500 errors) are skipped with warnings; successful exports continue
+- Handle additional filtering by modifying the loop over messages or threads
+- For troubleshooting 401/404 errors, verify endpoint URL, project name, and RBAC permissions
 
 ## Next Steps (Optional)
 - Parse message objects into structured JSON.
